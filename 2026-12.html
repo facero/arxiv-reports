@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArXiv Papers - December 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0f0f23;
+            color: #e0e0e0;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 { color: #fff; font-size: 1.8em; margin-bottom: 5px; }
+        .subtitle { color: #8899aa; margin-bottom: 20px; }
+        .header-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+        }
+        .stats {
+            display: flex; gap: 15px; flex-wrap: wrap;
+        }
+        .stat {
+            background: #1a1a3e; padding: 10px 18px; border-radius: 8px;
+            border: 1px solid #2a2a5e;
+        }
+        .stat .num { font-size: 1.4em; font-weight: bold; color: #5dade2; }
+        .stat .label { font-size: 0.8em; color: #8899aa; }
+        .concept { 
+            background: #1a1a3e; padding: 15px 20px; border-radius: 8px;
+            border-left: 4px solid #5dade2; margin-bottom: 20px;
+            font-size: 0.95em; line-height: 1.5;
+        }
+        .paper-card {
+            background: #1a1a3e; border-radius: 10px; padding: 18px 20px;
+            margin-bottom: 14px; border: 1px solid #2a2a5e;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .paper-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(93, 173, 226, 0.15);
+        }
+        .paper-header {
+            display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+        }
+        .rank { font-weight: bold; font-size: 1.1em; color: #5dade2; min-width: 32px; }
+        .score-bar {
+            height: 8px; border-radius: 4px; flex: 1; max-width: 200px;
+            transition: width 0.3s;
+        }
+        .score { font-weight: bold; font-size: 0.9em; color: #5dade2; min-width: 45px; text-align: right; }
+        .paper-title { font-size: 1.05em; font-weight: 600; margin-bottom: 6px; }
+        .paper-title a { color: #85c1e9; text-decoration: none; }
+        .paper-title a:hover { text-decoration: underline; }
+        .paper-meta { font-size: 0.8em; color: #8899aa; margin-bottom: 8px; display: flex; gap: 12px; flex-wrap: wrap; }
+        .paper-abstract { font-size: 0.85em; color: #b0b8c8; line-height: 1.5; margin-bottom: 8px; }
+        .paper-reason { font-size: 0.85em; color: #82e0aa; padding: 8px 12px; background: #0d3b1e; border-radius: 6px; margin-bottom: 10px; }
+        .save-btn {
+            background: transparent; border: 1px solid #5dade2; color: #85c1e9;
+            padding: 5px 14px; border-radius: 5px; cursor: pointer;
+            font-size: 0.8em; transition: all 0.2s;
+        }
+        .save-btn:hover { background: #5dade2; color: #0f0f23; }
+        .nav { margin-bottom: 20px; }
+        .nav a { color: #85c1e9; text-decoration: none; }
+        .nav a:hover { text-decoration: underline; }
+        .chart-container { background: #1a1a3e; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #2a2a5e; }
+        .card-actions { display: flex; gap: 10px; margin-top: 4px; }
+        .save-hint { background: #12203a; border: 1px solid #2a2a5e; border-left: 4px solid #27ae60; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: 0.85em; color: #a9c3d6; line-height: 1.5; }
+        .hide-btn {
+            background: transparent; border: 1px solid #6c3483; color: #a569bd;
+            padding: 5px 12px; border-radius: 5px; cursor: pointer;
+            font-size: 0.8em; transition: all 0.2s;
+        }
+        .hide-btn:hover { background: #6c3483; color: white; }
+        .hidden-card { display: none !important; }
+        #hideBar {
+            position: sticky; top: 8px; z-index: 100;
+            display: none; align-items: center; justify-content: space-between;
+            background: #2a1a5e; border: 1px solid #6c3483; border-radius: 8px;
+            padding: 10px 16px; margin-bottom: 16px; gap: 10px; flex-wrap: wrap;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        #hideBarText { color: #c39bd3; font-size: 0.9em; }
+        .bar-btn {
+            background: transparent; border: 1px solid #a569bd; color: #c39bd3;
+            padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85em;
+            transition: all 0.2s;
+        }
+        .bar-btn:hover { background: #6c3483; color: white; }
+    </style>
+</head>
+<body>
+    <div class="nav"><a href="index.html">← Archive</a></div>
+
+    <div id="hideBar">
+        <span id="hideBarText"></span>
+        <div style="display:flex; gap:8px;">
+            <button id="undoHideBtn" class="bar-btn" title="Restore the last hidden paper">↩️ Undo</button>
+            <button id="restoreAllBtn" class="bar-btn">Restore all</button>
+        </div>
+    </div>
+
+    <div class="header-bar">
+        <div>
+            <h1>📄 December 2026</h1>
+            <div class="subtitle">High Energy Astrophysics - Scored by Minime</div>
+        </div>
+        <button onclick="window.open('reading_list.html', '_arxiv_reading_list')" style="background:#6c3483; color:white; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-size:0.9em;">📖 Reading List</button>
+    </div>
+
+    <div class="save-hint">💡 <strong>Save to Reading List</strong> opens a prefilled GitHub issue — press <strong>Submit</strong> there and it syncs to all your devices. Close the issue to remove it.</div>
+
+    <div class="stats">
+        <div class="stat"><div class="num">22</div><div class="label">Papers Scored</div></div>
+        <div class="stat"><div class="num">6</div><div class="label">High Relevance (≥70)</div></div>
+        <div class="stat"><div class="num">7</div><div class="label">Medium (40-69)</div></div>
+        <div class="stat"><div class="num">9</div><div class="label">Low (&lt;40)</div></div>
+    </div>
+
+    <div class="concept"><strong>🎯 Research Persona:</strong> Research interest in High Energy Astrophysics focusing on supernova remnants (both young and evolved) and their non-thermal emission mechanisms, pulsar wind nebulae with emission from radio to TeV energies, and galactic PeVatrons. Active with gamma-ray observatories (Fermi-LAT, HESS, CTA/LST-1) for spectral and morphological studies of SNRs and PWNe. Also engaged in X-ray analysis techniques (hyperspectral imaging, source separation with XMM-Newton, NuSTAR, Chandra) and multi-wavelength studies of supernova remnants, pulsars, and galaxy clusters.</div>
+
+    <div class="chart-container">
+        <canvas id="scoreChart"></canvas>
+    </div>
+
+    <div id="papers">
+        
+        <div class="paper-card" data-id="2609.35093">
+            <div class="paper-header">
+                <span class="rank">#1</span>
+                <div class="score-bar" style="width: 97%; background: #27ae60;"></div>
+                <span class="score">97/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2609.35093" target="_blank">Investigating signatures of extinct PeVatron activity in supernova remnants IC 443 and W51 C</a></div>
+            <div class="paper-meta">
+                <span>📝 Silvia Celli, Giovanni Morlino</span>
+                <span>🏷️ astro-ph.HE</span>
+                <span>🔗 2609.35093</span>
+            </div>
+            <div class="paper-abstract">Context. Supernova remnants (SNRs) are renewed sources of non-thermal particles and the main contributors of Galactic cosmic rays (CRs). Recent ultra-high energy (UHE) gamma-ray data from middle-aged ...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Hadronic modelling of IC 443 and W51 C as extinct PeVatrons; core SNR/CR physics.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2609.35093', `Investigating signatures of extinct PeVatron activity in supernova remnants IC 443 and W51 C`, 'https://arxiv.org/abs/2609.35093')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2609.35093" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2611.40885">
+            <div class="paper-header">
+                <span class="rank">#2</span>
+                <div class="score-bar" style="width: 88%; background: #27ae60;"></div>
+                <span class="score">88/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2611.40885" target="_blank">Gammapy v2.0: An upgrade of the Python package for gamma-ray astronomy</a></div>
+            <div class="paper-meta">
+                <span>📝  Gammapy team, K. Feijen, Q. Remy, A. Sinha, R. Terrier</span>
+                <span>🏷️ astro-ph.HE</span>
+                <span>🔗 2611.40885</span>
+            </div>
+            <div class="paper-abstract">Open-source, community-driven software is increasingly central to modern astronomy, enabling reproducible and transparent high-level science analysis across multiple instruments and collaborations. Ga...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Gammapy v2.0 release; directly relevant gamma-ray analysis toolkit for my workflows.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2611.40885', `Gammapy v2.0: An upgrade of the Python package for gamma-ray astronomy`, 'https://arxiv.org/abs/2611.40885')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2611.40885" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2608.02768">
+            <div class="paper-header">
+                <span class="rank">#3</span>
+                <div class="score-bar" style="width: 78%; background: #27ae60;"></div>
+                <span class="score">78/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2608.02768" target="_blank">Gamma-ray and radio populations of millisecond pulsars in globular clusters</a></div>
+            <div class="paper-meta">
+                <span>📝 Hannah Lawson, Duncan R. Lorimer</span>
+                <span>🏷️ astro-ph.HE</span>
+                <span>🔗 2608.02768</span>
+            </div>
+            <div class="paper-abstract">The populations of millisecond pulsars (MSPs) across the Milky Way's globular cluster (GC) system serve as powerful diagnostics of neutron star evolution in a variety of dense stellar environments. Us...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Fermi gamma-ray populations of millisecond pulsars in globular clusters.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2608.02768', `Gamma-ray and radio populations of millisecond pulsars in globular clusters`, 'https://arxiv.org/abs/2608.02768')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2608.02768" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2611.37878">
+            <div class="paper-header">
+                <span class="rank">#4</span>
+                <div class="score-bar" style="width: 76%; background: #27ae60;"></div>
+                <span class="score">76/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2611.37878" target="_blank">Multimessenger probes of the galactic to extragalactic cosmic-ray transition</a></div>
+            <div class="paper-meta">
+                <span>📝 Clément Prévotat, Rafael Alves Batista, Dmitri Semikoz, Sergey Koldobskiy</span>
+                <span>🏷️ astro-ph.HE</span>
+                <span>🔗 2611.37878</span>
+            </div>
+            <div class="paper-abstract">The transition energy between Galactic and extragalactic cosmic rays remains an open question. Thanks to the new generation of experiments, observational windows are opening in PeV energies in neutrin...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Galactic-extragalactic CR transition with LHAASO gamma rays and PeV neutrinos.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2611.37878', `Multimessenger probes of the galactic to extragalactic cosmic-ray transition`, 'https://arxiv.org/abs/2611.37878')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2611.37878" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2604.06933">
+            <div class="paper-header">
+                <span class="rank">#5</span>
+                <div class="score-bar" style="width: 72%; background: #27ae60;"></div>
+                <span class="score">72/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2604.06933" target="_blank">Probing the accretion geometry of the transient accreting millisecond pulsar SAX J1808.4-3658: a possible transition to the propeller regime</a></div>
+            <div class="paper-meta">
+                <span>📝 Mahasweta Bhattacharya, Aditya S. Mondal, Gulab C. Dewangan</span>
+                <span>🏷️ astro-ph.HE</span>
+                <span>🔗 2604.06933</span>
+            </div>
+            <div class="paper-abstract">We analyze three NuSTAR observations and two NICER observations of the transient accreting millisecond pulsar SAX J1808.4-3658 in the hard spectral state during its most recent outbursts in 2022 and 2...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> NuSTAR/NICER study of accreting millisecond pulsar; pulsar X-ray spectral techniques.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2604.06933', `Probing the accretion geometry of the transient accreting millisecond pulsar SAX J1808.4-3658: a possible transition to the propeller regime`, 'https://arxiv.org/abs/2604.06933')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2604.06933" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2607.14363">
+            <div class="paper-header">
+                <span class="rank">#6</span>
+                <div class="score-bar" style="width: 70%; background: #27ae60;"></div>
+                <span class="score">70/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2607.14363" target="_blank">CRESCENDO II: Spectral cosmic rays with improved energy losses and realistic supernova seeding</a></div>
+            <div class="paper-meta">
+                <span>📝 Daniel Karner, Ludwig M. Böss, Klaus Dolag, Ildar Khabibullin</span>
+                <span>🏷️ astro-ph.HE, astro-ph.IM</span>
+                <span>🔗 2607.14363</span>
+            </div>
+            <div class="paper-abstract">Context. Cosmological simulation codes with subgrid models for cosmic rays (CRs) help us better understand their impact on baryonic feedback and non-thermal radiation in galaxies and galaxy clusters. ...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Spectral cosmic-ray solver with SNR seeding and non-thermal emission in clusters.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2607.14363', `CRESCENDO II: Spectral cosmic rays with improved energy losses and realistic supernova seeding`, 'https://arxiv.org/abs/2607.14363')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2607.14363" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2612.02569">
+            <div class="paper-header">
+                <span class="rank">#7</span>
+                <div class="score-bar" style="width: 62%; background: #f39c12;"></div>
+                <span class="score">62/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2612.02569" target="_blank">The relation between active galaxy nucleus jet, X-ray cavity and radio powers in a self-regulating cool-core cluster</a></div>
+            <div class="paper-meta">
+                <span>📝 Léna Jlassi, Rainer Weinberger, Christoph Pfrommer, Maria Werhahn, Joseph Whittingham</span>
+                <span>🏷️ astro-ph.GA, astro-ph.HE</span>
+                <span>🔗 2612.02569</span>
+            </div>
+            <div class="paper-abstract">In cool-core galaxy clusters, X-ray cavity observations have been used to probe AGN jet energetics, revealing a sub-linear correlation between cavity power and radio luminosity. We measure the intrins...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Jet, X-ray cavity and radio power in cool-core cluster with CR electron modelling.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2612.02569', `The relation between active galaxy nucleus jet, X-ray cavity and radio powers in a self-regulating cool-core cluster`, 'https://arxiv.org/abs/2612.02569')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2612.02569" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2612.03085">
+            <div class="paper-header">
+                <span class="rank">#8</span>
+                <div class="score-bar" style="width: 58%; background: #f39c12;"></div>
+                <span class="score">58/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2612.03085" target="_blank">A new spectral feature in Neutral Fe K-Shell Emission from the Galactic Center Resolved by XRISM</a></div>
+            <div class="paper-meta">
+                <span>📝  XRISM collaboration, Marc Audard, Hisamitsu Awaki, Ralf Ballhausen, Aya Bamba</span>
+                <span>🏷️ astro-ph.GA, astro-ph.HE</span>
+                <span>🔗 2612.03085</span>
+            </div>
+            <div class="paper-abstract">We report the 3.2$σ$ detection of an unidentified emission-line feature at $\sim$6425 eV on the high-energy side of the neutral iron K$α$ line emitted from a molecular cloud in the Galactic Center, us...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> XRISM Resolve detection of new Fe K-shell feature in Galactic Center; X-ray technique.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2612.03085', `A new spectral feature in Neutral Fe K-Shell Emission from the Galactic Center Resolved by XRISM`, 'https://arxiv.org/abs/2612.03085')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2612.03085" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2612.01585">
+            <div class="paper-header">
+                <span class="rank">#9</span>
+                <div class="score-bar" style="width: 55%; background: #f39c12;"></div>
+                <span class="score">55/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2612.01585" target="_blank">Galactic and Magellanic Cloud Planetary Nebulae in the 5XMM-DR15 Serendipitous Source Catalogue: Detection Statistics, Upper Limits, and New X-ray-Emitting Candidates</a></div>
+            <div class="paper-meta">
+                <span>📝 Haoyang Yuan, Quentin A. Parker, Martin A. Guerrero, Yuduo Guo</span>
+                <span>🏷️ astro-ph.SR, astro-ph.GA, astro-ph.HE, hep-ph</span>
+                <span>🔗 2612.01585</span>
+            </div>
+            <div class="paper-abstract">Only a few tens of the $\sim$4000 Galactic planetary nebulae (PNe) are known X-ray sources, almost all detected in pointed observations. We cross-match 3443 HASH True PNe with 5XMM-DR15, the fifth-gen...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> XMM-Newton serendipitous X-ray catalogue work on planetary nebulae; useful methodology.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2612.01585', `Galactic and Magellanic Cloud Planetary Nebulae in the 5XMM-DR15 Serendipitous Source Catalogue: Detection Statistics, Upper Limits, and New X-ray-Emitting Candidates`, 'https://arxiv.org/abs/2612.01585')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2612.01585" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2611.37658">
+            <div class="paper-header">
+                <span class="rank">#10</span>
+                <div class="score-bar" style="width: 45%; background: #f39c12;"></div>
+                <span class="score">45/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2611.37658" target="_blank">Searching for axions from the Galactic nuclear star cluster with NuSTAR</a></div>
+            <div class="paper-meta">
+                <span>📝 Ruben Zatini, Francesca Calore, Jorge Martin Camalich, Pasquale Dario Serpico</span>
+                <span>🏷️ hep-ph, astro-ph.HE</span>
+                <span>🔗 2611.37658</span>
+            </div>
+            <div class="paper-abstract">The innermost region of the Milky Way hosts a young star cluster with a total mass exceeding $10^4\,M_\odot$, including several tens of very massive stars ($M\gtrsim 60\,M_\odot$) whose core condition...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> NuSTAR axion search toward Galactic Center; X-ray analysis, exotic physics.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2611.37658', `Searching for axions from the Galactic nuclear star cluster with NuSTAR`, 'https://arxiv.org/abs/2611.37658')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2611.37658" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2611.25857">
+            <div class="paper-header">
+                <span class="rank">#11</span>
+                <div class="score-bar" style="width: 45%; background: #f39c12;"></div>
+                <span class="score">45/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2611.25857" target="_blank">The origin of the apparent ultraluminous X-ray source deficit in NGC 3256</a></div>
+            <div class="paper-meta">
+                <span>📝 N. Torres-Albà, P. G. Boorman, A. S. Evans, J. Nagarajan-Swenson, S. T. Linden</span>
+                <span>🏷️ astro-ph.HE, astro-ph.GA</span>
+                <span>🔗 2611.25857</span>
+            </div>
+            <div class="paper-abstract">Ultra-luminous X-ray (ULX) sources are bright, off-nuclear X-ray point sources, mostly associated with high-mass X-ray binaries (HMXBs), with a compact object accreting from a donor star at super-Eddi...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Chandra ULX population in NGC 3256; X-ray sources in a starburst LIRG.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2611.25857', `The origin of the apparent ultraluminous X-ray source deficit in NGC 3256`, 'https://arxiv.org/abs/2611.25857')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2611.25857" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2608.05852">
+            <div class="paper-header">
+                <span class="rank">#12</span>
+                <div class="score-bar" style="width: 42%; background: #f39c12;"></div>
+                <span class="score">42/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2608.05852" target="_blank">A broad-band outburst of the compact steep-spectrum quasar 3C 138 in 2024-2026</a></div>
+            <div class="paper-meta">
+                <span>📝 T. V. Mufakharov, Yu. V. Sotnikova, V. V. Vlasyuk, S. Yu. Sazonov, M. L. Khabibullina</span>
+                <span>🏷️ astro-ph.HE, astro-ph.GA</span>
+                <span>🔗 2608.05852</span>
+            </div>
+            <div class="paper-abstract">After several decades of relative quiescence, the compact steep-spectrum quasar began a radio brightening in 2022 and entered an active phase in 2024-2026 pronounced optical-to-$γ$-ray activity using ...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Broad-band outburst of quasar 3C 138 with Fermi-LAT gamma rays; AGN not SNR.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2608.05852', `A broad-band outburst of the compact steep-spectrum quasar 3C 138 in 2024-2026`, 'https://arxiv.org/abs/2608.05852')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2608.05852" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2612.02756">
+            <div class="paper-header">
+                <span class="rank">#13</span>
+                <div class="score-bar" style="width: 42%; background: #f39c12;"></div>
+                <span class="score">42/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2612.02756" target="_blank">DIFFLIRT: a real-time fast imaging pipeline for low-latency transient searches with LOFAR/EuroFlash</a></div>
+            <div class="paper-meta">
+                <span>📝 Lars Zwaan, Antonia Rowlinson, Jason Hessels, André Offringa, Mick Veldhuis</span>
+                <span>🏷️ astro-ph.IM, astro-ph.HE</span>
+                <span>🔗 2612.02756</span>
+            </div>
+            <div class="paper-abstract">We present DIFFLIRT: Difference LOFAR Imaging for Real-time Transients, a real-time imaging and transient search pipeline. DIFFLIRT is aimed at a relatively under-explored part of parameter space, tar...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> LOFAR real-time transient imaging pipeline; radio transients and pulsars.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2612.02756', `DIFFLIRT: a real-time fast imaging pipeline for low-latency transient searches with LOFAR/EuroFlash`, 'https://arxiv.org/abs/2612.02756')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2612.02756" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2612.02577">
+            <div class="paper-header">
+                <span class="rank">#14</span>
+                <div class="score-bar" style="width: 38%; background: #e74c3c;"></div>
+                <span class="score">38/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2612.02577" target="_blank">Signals of Muonphilic Pseudo-Scalar "Ash Cloud" after a Core Collapse Supernova</a></div>
+            <div class="paper-meta">
+                <span>📝 Hooman Davoudiasl, Peter B. Denton, Jaime Hoefken Zink</span>
+                <span>🏷️ hep-ph, astro-ph.HE</span>
+                <span>🔗 2612.02577</span>
+            </div>
+            <div class="paper-abstract">New physics in the MeV to GeV range is generally expected to play a role in the dynamics of core-collapse supernova (CCSN). While typical searches often consider effects of over-cooling the CCSN throu...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> ALP ash cloud after core-collapse SN; SN-adjacent but dark-sector focused.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2612.02577', `Signals of Muonphilic Pseudo-Scalar "Ash Cloud" after a Core Collapse Supernova`, 'https://arxiv.org/abs/2612.02577')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2612.02577" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2510.26774">
+            <div class="paper-header">
+                <span class="rank">#15</span>
+                <div class="score-bar" style="width: 35%; background: #e74c3c;"></div>
+                <span class="score">35/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2510.26774" target="_blank">Compact Accretion Disks in the Aftermath of Tidal Disruption Events: Parameter Inference from Joint X-ray Spectra and UV/Optical Photometry Fitting</a></div>
+            <div class="paper-meta">
+                <span>📝 M. Guolo, A. Mummery, S. van Velzen, S. Gezari, M. Nicholl</span>
+                <span>🏷️ astro-ph.HE, astro-ph.GA</span>
+                <span>🔗 2510.26774</span>
+            </div>
+            <div class="paper-abstract">We present a multi-wavelength analysis of 16 tidal disruption events (TDEs)---including an off-nuclear event in an ultra-compact dwarf galaxy---selected for having available thermal X-ray spectra duri...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> TDE accretion disk fitting; X-ray/UV methodology but unrelated targets.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2510.26774', `Compact Accretion Disks in the Aftermath of Tidal Disruption Events: Parameter Inference from Joint X-ray Spectra and UV/Optical Photometry Fitting`, 'https://arxiv.org/abs/2510.26774')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2510.26774" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2605.23317">
+            <div class="paper-header">
+                <span class="rank">#16</span>
+                <div class="score-bar" style="width: 30%; background: #e74c3c;"></div>
+                <span class="score">30/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2605.23317" target="_blank">Enhanced Stellar Production of Weakly Interacting Slim Particles from Non-Thermal Nuclear Cascades</a></div>
+            <div class="paper-meta">
+                <span>📝 Víctor Fonoll, Maurizio Giannotti, Giuseppe Lucente</span>
+                <span>🏷️ hep-ph, astro-ph.HE, astro-ph.SR, nucl-th</span>
+                <span>🔗 2605.23317</span>
+            </div>
+            <div class="paper-abstract">Weakly interacting slim particles (WISPs) can be produced in stars through the conversion of non-thermal photons generated in nuclear reactions. Previous studies have generally treated these sources o...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Stellar WISP production; particle physics, only loosely related.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2605.23317', `Enhanced Stellar Production of Weakly Interacting Slim Particles from Non-Thermal Nuclear Cascades`, 'https://arxiv.org/abs/2605.23317')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2605.23317" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2611.29990">
+            <div class="paper-header">
+                <span class="rank">#17</span>
+                <div class="score-bar" style="width: 30%; background: #e74c3c;"></div>
+                <span class="score">30/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2611.29990" target="_blank">Detection of a warm absorber in a highly variable low-redshift quasar</a></div>
+            <div class="paper-meta">
+                <span>📝 SH. M. Shehata, Samuzal Barua, Ranjeev Misra</span>
+                <span>🏷️ astro-ph.HE</span>
+                <span>🔗 2611.29990</span>
+            </div>
+            <div class="paper-abstract">{ 3XMMJ115535.8+232723 (z=0.136) is a low-redshift radio-quiet quasar, which shows an unusual spectral nature. The X-ray properties and variability of this source have never been studied.} {Using nume...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Warm absorber in a low-z quasar; AGN X-ray spectroscopy, outside core focus.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2611.29990', `Detection of a warm absorber in a highly variable low-redshift quasar`, 'https://arxiv.org/abs/2611.29990')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2611.29990" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2610.10267">
+            <div class="paper-header">
+                <span class="rank">#18</span>
+                <div class="score-bar" style="width: 30%; background: #e74c3c;"></div>
+                <span class="score">30/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2610.10267" target="_blank">A relativistic inflow candidate in a quasar at cosmic noon</a></div>
+            <div class="paper-meta">
+                <span>📝 Yerong Xu, Xiurui Zhao, Elena Bertola, Valentina Braito, Francesca Civano</span>
+                <span>🏷️ astro-ph.HE</span>
+                <span>🔗 2610.10267</span>
+            </div>
+            <div class="paper-abstract">Cosmic noon marks the peak epoch of cosmic star formation and black hole accretion activity, where strong accretion and outflows are expected. We report two candidate absorption features in the XMM-Ne...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Relativistic inflow candidate in a z=1.9 quasar from XMM-Newton spectroscopy.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2610.10267', `A relativistic inflow candidate in a quasar at cosmic noon`, 'https://arxiv.org/abs/2610.10267')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2610.10267" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2510.12410">
+            <div class="paper-header">
+                <span class="rank">#19</span>
+                <div class="score-bar" style="width: 30%; background: #e74c3c;"></div>
+                <span class="score">30/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2510.12410" target="_blank">Infrared spectral signatures of light r-process elements in kilonovae</a></div>
+            <div class="paper-meta">
+                <span>📝 Anders Jerkstrand, Quentin Pognan, Smaranika Banerjee, Nicholas Sterling, Jon Grumer</span>
+                <span>🏷️ astro-ph.SR, astro-ph.HE</span>
+                <span>🔗 2510.12410</span>
+            </div>
+            <div class="paper-abstract">A central question regarding neutron star mergers is whether they are able to produce all the r-process elements, from first to third peak. We here study theoretical infrared signatures of first-peak ...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Kilonova infrared r-process line signatures; not gamma-ray or SNR focused.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2510.12410', `Infrared spectral signatures of light r-process elements in kilonovae`, 'https://arxiv.org/abs/2510.12410')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2510.12410" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2612.04802">
+            <div class="paper-header">
+                <span class="rank">#20</span>
+                <div class="score-bar" style="width: 25%; background: #e74c3c;"></div>
+                <span class="score">25/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2612.04802" target="_blank">Gaia Data Release 4: The astrophysical parameters</a></div>
+            <div class="paper-meta">
+                <span>📝 O. L. Creevey, R. Andrae, N. Baudeau, I. Bellas-Velidis, L. Delchambre</span>
+                <span>🏷️ astro-ph.GA, astro-ph.EP, astro-ph.HE, astro-ph.IM, astro-ph.SR</span>
+                <span>🔗 2612.04802</span>
+            </div>
+            <div class="paper-abstract">Gaia Data Release 4 (GDR4) is based on the processing and analysis of 66 months of data. It provides a wealth of data products to the community that supports research across a vast range of astrophysi...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Gaia DR4 stellar parameters; peripheral to high-energy SNR work.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2612.04802', `Gaia Data Release 4: The astrophysical parameters`, 'https://arxiv.org/abs/2612.04802')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2612.04802" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2612.02186">
+            <div class="paper-header">
+                <span class="rank">#21</span>
+                <div class="score-bar" style="width: 22%; background: #e74c3c;"></div>
+                <span class="score">22/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2612.02186" target="_blank">Monte Carlo Simulation of Earth Atmospheric Gamma Rays</a></div>
+            <div class="paper-meta">
+                <span>📝 Ben Y. O. Xu, Chingam Fong, Kenny C. Y. Ng, Zhe Li</span>
+                <span>🏷️ astro-ph.EP, astro-ph.HE</span>
+                <span>🔗 2612.02186</span>
+            </div>
+            <div class="paper-abstract">We present a Geant4-based Monte Carlo simulation framework designed to model atmospheric $γ$-ray production within the range of $0.1-100~\text{GeV}$. The framework integrates state-of-the-art atmosphe...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Geant4 simulation of Earth atmospheric gamma rays; Fermi-LAT background modelling.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2612.02186', `Monte Carlo Simulation of Earth Atmospheric Gamma Rays`, 'https://arxiv.org/abs/2612.02186')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2612.02186" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+        <div class="paper-card" data-id="2509.18677">
+            <div class="paper-header">
+                <span class="rank">#22</span>
+                <div class="score-bar" style="width: 20%; background: #e74c3c;"></div>
+                <span class="score">20/100</span>
+            </div>
+            <div class="paper-title"><a href="https://arxiv.org/abs/2509.18677" target="_blank">X-ray emission of F-type stars and its analogy with G-type stars</a></div>
+            <div class="paper-meta">
+                <span>📝 Takuma Shimura, Ikuyuki Mitsuishi, Koki Sakuta, Masanobu Kunitomo, Shinsuke Takasao</span>
+                <span>🏷️ astro-ph.SR, astro-ph.HE</span>
+                <span>🔗 2509.18677</span>
+            </div>
+            <div class="paper-abstract">We conducted a systematic spectral study for X-ray bright single F-type main-sequence (MS) stars without significant X-ray outbursts to investigate X-ray spectral properties such as temperature, emiss...</div>
+            <div class="paper-reason"><strong>Why relevant:</strong> Coronal X-ray emission of F-type stars; not relevant to SNRs or PWNe.</div>
+            <div class="card-actions">
+                <button class="save-btn" onclick="savePaper('2509.18677', `X-ray emission of F-type stars and its analogy with G-type stars`, 'https://arxiv.org/abs/2509.18677')">📖 Save to Reading List</button>
+                <button class="hide-btn" data-id="2509.18677" title="Hide this paper">✕ Hide</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scores = [97, 88, 78, 76, 72, 70, 62, 58, 55, 45, 45, 42, 42, 38, 35, 30, 30, 30, 30, 25, 22, 20];
+        new Chart(document.getElementById('scoreChart'), {
+            type: 'bar',
+            data: {
+                labels: scores.map((_, i) => '#' + (i+1)),
+                datasets: [{
+                    label: 'Relevance Score',
+                    data: scores,
+                    backgroundColor: scores.map(s => s >= 70 ? '#27ae60' : s >= 40 ? '#f39c12' : '#e74c3c'),
+                    borderRadius: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, max: 100, grid: { color: '#2a2a5e' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Save to a permanent, cross-device reading list backed by GitHub Issues.
+        function savePaper(id, title, link) {
+            const repo = 'facero/arxiv-reports';
+            const today = new Date().toISOString().split('T')[0];
+            const body = '**Paper:** ' + title + '\n\n**arXiv:** ' + link +
+                         '\n\n**ID:** ' + id + '\n\n_Saved ' + today + ' from the arXiv report site._';
+            const url = 'https://github.com/' + repo + '/issues/new'
+                + '?title=' + encodeURIComponent(title)
+                + '&body=' + encodeURIComponent(body)
+                + '&labels=reading-list';
+            window.open(url, '_blank');
+        }
+
+        /* ---- Hide papers (no database, just localStorage) ---- */
+        const HIDE_KEY = 'arxivHidden';
+        let hidden = JSON.parse(localStorage.getItem(HIDE_KEY) || '[]');
+        let lastHiddenId = null;
+        const hideBar = document.getElementById('hideBar');
+        const hideBarText = document.getElementById('hideBarText');
+        const restoreAllBtn = document.getElementById('restoreAllBtn');
+
+        function getCard(id) {
+            const cards = document.querySelectorAll('.paper-card');
+            for (const c of cards) if (c.dataset.id === id) return c;
+            return null;
+        }
+
+        function refreshHideBar(msg) {
+            if (!hideBar) return;
+            hideBarText.textContent = msg || (hidden.length ? `🗑️ ${hidden.length} hidden paper(s) on this browser` : '');
+            restoreAllBtn.textContent = `Restore all (${hidden.length})`;
+            hideBar.style.display = (hidden.length > 0 || msg) ? 'flex' : 'none';
+        }
+
+        function hidePaper(id) {
+            if (!id || hidden.includes(id)) return;
+            hidden.push(id);
+            localStorage.setItem(HIDE_KEY, JSON.stringify(hidden));
+            const card = getCard(id);
+            if (card) card.classList.add('hidden-card');
+            lastHiddenId = id;
+            refreshHideBar('🗑️ Paper hidden');
+        }
+
+        document.addEventListener('click', e => {
+            const btn = e.target.closest('.hide-btn');
+            if (btn) hidePaper(btn.dataset.id);
+        });
+
+        document.getElementById('undoHideBtn').addEventListener('click', () => {
+            if (!lastHiddenId) return;
+            hidden = hidden.filter(id => id !== lastHiddenId);
+            localStorage.setItem(HIDE_KEY, JSON.stringify(hidden));
+            const card = getCard(lastHiddenId);
+            if (card) card.classList.remove('hidden-card');
+            lastHiddenId = null;
+            if (hidden.length) refreshHideBar('↩️ Paper restored');
+            else { hideBar.style.display = 'none'; }
+        });
+
+        restoreAllBtn.addEventListener('click', () => {
+            hidden.forEach(id => {
+                const card = getCard(id);
+                if (card) card.classList.remove('hidden-card');
+            });
+            hidden = [];
+            lastHiddenId = null;
+            localStorage.removeItem(HIDE_KEY);
+            hideBar.style.display = 'none';
+        });
+
+        // Apply previously hidden papers on load
+        hidden.forEach(id => {
+            const card = getCard(id);
+            if (card) card.classList.add('hidden-card');
+        });
+        if (hidden.length) refreshHideBar();
+    </script>
+</body>
+</html>
